@@ -1,0 +1,1030 @@
+```html
+<html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test Deposit &amp; Application Credit Simulator (Zero-JSON)</title>
+  <style>
+    /* =====================================================================
+       RESET & DESIGN TOKENS
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-terminal: #0f172a;
+      --border-light: #e2e8f0;
+      --border-dashed: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-terminal: #e2e8f0;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --amber-dot: #f59e0b;
+      --blue-bg: #eff6ff;
+      --blue-text: #1d4ed8;
+      --blue-border: #bfdbfe;
+      --blue-solid: #2563eb;
+      --green-bg: #ecfdf5;
+      --green-text: #047857;
+      --green-border: #a7f3d0;
+      --green-solid: #10b981;
+      --green-dark: #059669;
+      --red-bg: #fef2f2;
+      --red-text: #b91c1c;
+      --red-border: #fecaca;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 12px 32px -8px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px 40px;
+      line-height: 1.5;
+    }
+
+    /* =====================================================================
+       MAIN CARD CONTAINER
+       ===================================================================== */
+    .app-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    /* Header */
+    .card-header {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .sandbox-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber-dot);
+      flex-shrink: 0;
+    }
+
+    .state-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-page);
+      color: var(--text-muted);
+    }
+
+    .state-pill.linked { background: var(--blue-bg); color: var(--blue-text); }
+    .state-pill.sent { background: var(--amber-bg); color: var(--amber-text); }
+    .state-pill.loaded { background: var(--green-bg); color: var(--green-text); }
+    .state-pill.error { background: var(--red-bg); color: var(--red-text); }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Prominent Credit Balance Panel */
+    .balance-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .balance-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+    }
+
+    .balance-value {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: #34d399;
+      margin-top: 2px;
+      transition: transform 0.2s ease;
+    }
+
+    .balance-value.bump {
+      transform: scale(1.06);
+    }
+
+    .balance-meta {
+      text-align: right;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .balance-meta strong {
+      display: block;
+      font-family: var(--font-mono);
+      color: #f8fafc;
+      font-size: 12px;
+    }
+
+    /* Body Padding */
+    .card-body {
+      padding: 18px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Recipient & Amount Details Grid */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .detail-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .detail-box.full {
+      grid-column: 1 / -1;
+    }
+
+    .detail-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .detail-val {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .detail-val.mono {
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    /* Editable Amount Input */
+    .amount-input-row {
+      display: flex;
+      align-items: center;
+      margin-top: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border-dashed);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .amount-prefix {
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border-right: 1px solid var(--border-light);
+    }
+
+    .amount-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    .amount-suffix {
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border-left: 1px solid var(--border-light);
+    }
+
+    /* Progress Steps Bar */
+    .progress-track {
+      height: 8px;
+      background: var(--bg-page);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue-solid), var(--green-solid));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    /* QR / Payment Path Preview Area */
+    .preview-box {
+      border: 2px dashed var(--border-dashed);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .preview-empty {
+      padding: 14px 8px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .preview-media {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-media.active {
+      display: flex;
+    }
+
+    .preview-img {
+      max-width: 190px;
+      max-height: 190px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      padding: 4px;
+      display: none;
+    }
+
+    .preview-canvas {
+      width: 100%;
+      max-width: 340px;
+      height: 120px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      display: none;
+    }
+
+    .path-caption {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--blue-text);
+      word-break: break-all;
+    }
+
+    .file-upload-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .file-label {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue-text);
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .file-label:hover {
+      background: #dbeafe;
+    }
+
+    .file-input-hidden {
+      display: none;
+    }
+
+    .file-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Action Buttons */
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-link {
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      border-color: var(--blue-border);
+    }
+    .btn-link:hover { background: #dbeafe; }
+
+    .btn-send {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .btn-send:hover { background: #1e293b; }
+
+    .btn-load {
+      background: var(--green-solid);
+      color: #ffffff;
+    }
+    .btn-load:hover { background: var(--green-dark); }
+
+    .reset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-reset {
+      background: var(--bg-page);
+      color: var(--text-muted);
+      border-color: var(--border-light);
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+    .btn-reset:hover { background: #e2e8f0; color: var(--text-main); }
+
+    .keep-balance-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Status Banner */
+    .status-banner {
+      display: none;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .status-banner.ok {
+      display: block;
+      background: var(--green-bg);
+      color: var(--green-text);
+      border-color: var(--green-border);
+    }
+
+    .status-banner.info {
+      display: block;
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      border-color: var(--blue-border);
+    }
+
+    .status-banner.err {
+      display: block;
+      background: var(--red-bg);
+      color: var(--red-text);
+      border-color: var(--red-border);
+    }
+
+    /* Terminal Log */
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      padding: 0 2px;
+    }
+
+    .terminal-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .terminal-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .terminal-log {
+      background: var(--bg-terminal);
+      color: var(--text-terminal);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      max-height: 210px;
+      overflow-y: auto;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px solid #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-card">
+    <!-- HEADER -->
+    <header class="card-header">
+      <div class="badge-row">
+        <span class="sandbox-badge">
+          <span class="pulse-dot"></span>
+          SANDBOX / APP DEV TEST ONLY &mdash; NO REAL FUNDS
+        </span>
+        <span id="statePill" class="state-pill">IDLE</span>
+      </div>
+      <h1>Test Deposit &amp; Credit Simulator</h1>
+      <p class="subtitle">Zero-JSON plain-text payment path &amp; application credit loader.</p>
+    </header>
+
+    <!-- APPLICATION CREDIT BALANCE -->
+    <section class="balance-banner" aria-label="Application Credit Balance">
+      <div>
+        <div class="balance-label">Application Credit Balance</div>
+        <div id="creditBalanceDisplay" class="balance-value">$0.00</div>
+      </div>
+      <div class="balance-meta">
+        <span>Developer Acct</span>
+        <strong>dulusjo</strong>
+      </div>
+    </section>
+
+    <div class="card-body">
+      <!-- RECIPIENT & DEPOSIT DETAILS -->
+      <section class="details-grid" aria-label="Payment Path Details">
+        <div class="detail-box">
+          <span class="detail-label">Recipient</span>
+          <span class="detail-val">Jody Dulus</span>
+        </div>
+        <div class="detail-box">
+          <span class="detail-label">Note</span>
+          <span class="detail-val mono">h</span>
+        </div>
+        <div class="detail-box full">
+          <span class="detail-label">Payment Path / QR Image</span>
+          <span id="activePathText" class="detail-val mono">paypal_deposit_test.png</span>
+        </div>
+        <div class="detail-box full">
+          <label class="detail-label" for="depositAmountInput">Deposit Amount</label>
+          <div class="amount-input-row">
+            <span class="amount-prefix">$</span>
+            <input
+              id="depositAmountInput"
+              class="amount-input"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value="100.00"
+              aria-label="Deposit amount in USD"
+            />
+            <span class="amount-suffix">USD</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUAL PROGRESS BAR -->
+      <section aria-label="Deposit Progress">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div class="progress-labels">
+          <span>1. Linked</span>
+          <span>2. Sent</span>
+          <span>3. Credited</span>
+        </div>
+      </section>
+
+      <!-- QR / BARCODE PREVIEW -->
+      <section class="preview-box" aria-label="QR Code Preview Area">
+        <div id="previewEmpty" class="preview-empty">
+          No payment path linked yet.<br />
+          Click <strong>1. Link Payment Path (QR)</strong> or pick a local image.
+        </div>
+
+        <div id="previewMedia" class="preview-media">
+          <img id="qrImagePreview" class="preview-img" alt="Linked Payment Path QR Image" />
+          <canvas id="fallbackCanvas" class="preview-canvas"></canvas>
+          <div id="pathCaption" class="path-caption"></div>
+        </div>
+
+        <div class="file-upload-row">
+          <label class="file-label" for="localFileInput">
+            Choose Local Image (paypal_deposit_test.png / 15044.png)
+          </label>
+          <input
+            id="localFileInput"
+            class="file-input-hidden"
+            type="file"
+            accept="image/*"
+            onchange="handleLocalFileSelect(event)"
+          />
+          <span class="file-hint">Optional fallback if local image is not in the same folder.</span>
+        </div>
+      </section>
+
+      <!-- ON-CLICK ACTION BUTTONS -->
+      <section class="btn-stack" aria-label="Simulator Actions">
+        <button type="button" class="btn btn-link" onclick="linkPaymentPath()">
+          1. Link Payment Path (QR)
+        </button>
+        <button type="button" class="btn btn-send" onclick="sendMoneyToTestDeposit()">
+          2. Send Money to Test Deposit
+        </button>
+        <button type="button" class="btn btn-load" onclick="loadCreditToApplication()">
+          3. Load Credit to Application
+        </button>
+
+        <div class="reset-row">
+          <label class="keep-balance-label" for="keepBalanceToggle">
+            <input id="keepBalanceToggle" type="checkbox" checked />
+            Keep credit balance on reset
+          </label>
+          <button type="button" class="btn btn-reset" style="width: auto;" onclick="resetSimulator()">
+            4. Reset Simulator
+          </button>
+        </div>
+      </section>
+
+      <!-- STATUS BANNER -->
+      <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <!-- PLAIN-TEXT TERMINAL LOG (ZERO JSON) -->
+      <section aria-label="Live Plain-Text Console Log">
+        <div class="terminal-header">
+          <span class="terminal-title">Live Console Log</span>
+          <span class="terminal-tag">plain-text / zero-json</span>
+        </div>
+        <pre id="consoleLog" class="terminal-log">&bull; Ready for test deposit events (status=IDLE).</pre>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // PLAIN STATE VARIABLES (ZERO JSON)
+    // =========================================================================
+    var recipientName = "Jody Dulus";
+    var developerAccount = "dulusjo";
+    var defaultPaymentPath = "paypal_deposit_test.png";
+    var paymentNote = "h";
+
+    var activePaymentPath = defaultPaymentPath;
+    var pathLinked = false;
+    var depositSent = false;
+    var creditLoaded = false;
+
+    var pendingDepositAmount = 0;
+    var applicationCreditBalance = 0;
+    var lastTransactionId = "";
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    function formatTimeNow() {
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, "0");
+      var mm = String(now.getMinutes()).padStart(2, "0");
+      var ss = String(now.getSeconds()).padStart(2, "0");
+      return hh + ":" + mm + ":" + ss;
+    }
+
+    function formatCurrency(val) {
+      return "$" + Number(val).toFixed(2);
+    }
+
+    function writeLog(eventName, detailsText) {
+      var logEl = document.getElementById("consoleLog");
+      var line = "[" + formatTimeNow() + "] " + eventName + " | " + detailsText;
+      if (logEl.textContent.indexOf("Ready for test deposit events") !== -1) {
+        logEl.textContent = line;
+      } else {
+        logEl.textContent = line + "\n" + logEl.textContent;
+      }
+    }
+
+    function setStatePill(label, styleClass) {
+      var pill = document.getElementById("statePill");
+      pill.textContent = label;
+      pill.className = "state-pill " + styleClass;
+    }
+
+    function setBanner(message, type) {
+      var banner = document.getElementById("statusBanner");
+      banner.textContent = message;
+      banner.className = "status-banner " + type;
+    }
+
+    function setProgress(percent) {
+      var fill = document.getElementById("progressFill");
+      fill.style.width = percent + "%";
+    }
+
+    function updateBalanceDisplay(shouldAnimate) {
+      var el = document.getElementById("creditBalanceDisplay");
+      el.textContent = formatCurrency(applicationCreditBalance);
+      if (shouldAnimate) {
+        el.classList.add("bump");
+        setTimeout(function () {
+          el.classList.remove("bump");
+        }, 220);
+      }
+    }
+
+    function generateTransactionId() {
+      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      var code = "";
+      for (var i = 0; i < 8; i++) {
+        var idx = Math.floor(Math.random() * chars.length);
+        code += chars.charAt(idx);
+      }
+      return "TXN-" + code;
+    }
+
+    // Draws a crisp fallback barcode/QR visual onto the canvas when local image file is unavailable
+    function drawFallbackBarcode(payloadText) {
+      var canvas = document.getElementById("fallbackCanvas");
+      var dpr = window.devicePixelRatio || 1;
+      var width = 340;
+      var height = 120;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.display = "block";
+
+      var ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      // White background with quiet zones
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      // Deterministic bar pattern derived from payloadText characters
+      var quietZone = 18;
+      var barTop = 16;
+      var barHeight = 72;
+      var x = quietZone;
+      var maxWidth = width - quietZone * 2;
+      var step = 3;
+      var seed = 0;
+
+      for (var s = 0; s < payloadText.length; s++) {
+        seed = (seed + payloadText.charCodeAt(s) * (s + 3)) % 997;
+      }
+
+      ctx.fillStyle = "#0f172a";
+      var barIndex = 0;
+      while (x < quietZone + maxWidth) {
+        var bit = ((seed + barIndex * 37) + payloadText.charCodeAt(barIndex % payloadText.length)) % 3;
+        if (bit !== 0 || barIndex < 3 || x > quietZone + maxWidth - 10) {
+          var barW = (barIndex % 5 === 0) ? 2.6 : 1.7;
+          ctx.fillRect(x, barTop, barW, barHeight);
+        }
+        x += step;
+        barIndex++;
+      }
+
+      // Caption text
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(payloadText, width / 2, 106);
+    }
+
+    function showFallbackCanvas(captionMessage) {
+      var imgEl = document.getElementById("qrImagePreview");
+      var canvasEl = document.getElementById("fallbackCanvas");
+      imgEl.style.display = "none";
+      canvasEl.style.display = "block";
+      drawFallbackBarcode("PAYPAL|dulusjo|" + activePaymentPath);
+      document.getElementById("pathCaption").textContent = captionMessage;
+    }
+
+    // =========================================================================
+    // BUTTON 1: LINK PAYMENT PATH (QR)
+    // =========================================================================
+    function linkPaymentPath() {
+      try {
+        var previewEmpty = document.getElementById("previewEmpty");
+        var previewMedia = document.getElementById("previewMedia");
+        var imgEl = document.getElementById("qrImagePreview");
+        var canvasEl = document.getElementById("fallbackCanvas");
+
+        previewEmpty.style.display = "none";
+        previewMedia.classList.add("active");
+
+        document.getElementById("activePathText").textContent = activePaymentPath;
+
+        // Try loading the configured local image path; fall back to canvas if missing
+        imgEl.onload = function () {
+          canvasEl.style.display = "none";
+          imgEl.style.display = "block";
+          document.getElementById("pathCaption").textContent = "Linked: " + activePaymentPath;
+          writeLog("PATH_IMAGE_LOADED", "file=" + activePaymentPath + " | status=OK");
+        };
+
+        imgEl.onerror = function () {
+          showFallbackCanvas("Fallback visual active (local file not found: " + activePaymentPath + ")");
+          writeLog("PATH_FALLBACK_CANVAS", "file=" + activePaymentPath + " | reason=LOCAL_FILE_MISSING");
+        };
+
+        imgEl.src = activePaymentPath;
+
+        pathLinked = true;
+        depositSent = false;
+        creditLoaded = false;
+
+        setStatePill("LINKED", "linked");
+        setProgress(33);
+        setBanner("Payment path linked: " + activePaymentPath, "info");
+        writeLog("PATH_LINKED", "file=" + activePaymentPath + " | recipient=" + recipientName + " | account=" + developerAccount + " | status=OK");
+      } catch (err) {
+        setStatePill("ERROR", "error");
+        setBanner("Failed to link payment path: " + err.message, "err");
+        writeLog("ERROR_LINK_PATH", "message=" + err.message);
+      }
+    }
+
+    // Optional local file picker for paypal_deposit_test.png, 15044.png, or any QR image
+    function handleLocalFileSelect(event) {
+      try {
+        var files = event.target.files;
+        if (!files || files.length === 0) {
+          return;
+        }
+        var file = files[0];
+        if (file.type.indexOf("image/") !== 0) {
+          throw new Error("Selected file must be an image.");
+        }
+
+        var reader = new FileReader();
+        reader.onload = function (loadEvent) {
+          activePaymentPath = file.name;
+          pathLinked = true;
+          depositSent = false;
+          creditLoaded = false;
+
+          document.getElementById("activePathText").textContent = activePaymentPath;
+          document.getElementById("previewEmpty").style.display = "none";
+          document.getElementById("previewMedia").classList.add("active");
+          document.getElementById("fallbackCanvas").style.display = "none";
+
+          var imgEl = document.getElementById("qrImagePreview");
+          imgEl.onload = null;
+          imgEl.onerror = null;
+          imgEl.src = loadEvent.target.result;
+          imgEl.style.display = "block";
+
+          document.getElementById("pathCaption").textContent = "Local file loaded: " + file.name;
+          setStatePill("LINKED", "linked");
+          setProgress(33);
+          setBanner("Loaded local QR image: " + file.name, "info");
+          writeLog("LOCAL_FILE_LINKED", "file=" + file.name + " | bytes=" + file.size + " | status=OK");
+        };
+
+        reader.onerror = function () {
+          throw new Error("Could not read the selected image file.");
+        };
+
+        reader.readAsDataURL(file);
+      } catch (err) {
+        setStatePill("ERROR", "error");
+        setBanner("Image upload error: " + err.message, "err");
+        writeLog("ERROR_FILE_UPLOAD", "message=" + err.message);
+      }
+    }
+
+    // =========================================================================
+    // BUTTON 2: SEND MONEY TO TEST DEPOSIT
+    // =========================================================================
+    function sendMoneyToTestDeposit() {
+      try {
+        if (!pathLinked) {
+          throw new Error("Please click '1. Link Payment Path (QR)' first.");
+        }
+
+        var inputEl = document.getElementById("depositAmountInput");
+        var amount = parseFloat(inputEl.value);
+
+        if (isNaN(amount) || amount <= 0) {
+          throw new Error("Enter a valid deposit amount greater than $0.00.");
+        }
+
+        pendingDepositAmount = Math.round(amount * 100) / 100;
+        lastTransactionId = generateTransactionId();
+        depositSent = true;
+        creditLoaded = false;
+
+        setStatePill("SENT", "sent");
+        setProgress(66);
+        setBanner("Test deposit SENT (" + formatCurrency(pendingDepositAmount) + " USD) | " + lastTransactionId, "info");
+        writeLog(
+          "DEPOSIT_SENT",
+          "txn=" + lastTransactionId +
+          " | amount=" + formatCurrency(pendingDepositAmount) +
+          " USD | recipient=" + recipientName +
+          " | note=" + paymentNote +
+          " | path=" + activePaymentPath +
+          " | status=SENT"
+        );
+      } catch (err) {
+        depositSent = false;
+        setStatePill("ERROR", "error");
+        setBanner("Send deposit failed: " + err.message, "err");
+        writeLog("ERROR_SEND_DEPOSIT", "message=" + err.message + " | status=BLOCKED");
+      }
+    }
+
+    // =========================================================================
+    // BUTTON 3: LOAD CREDIT TO APPLICATION
+    // =========================================================================
+    function loadCreditToApplication() {
+      try {
+        if (!depositSent) {
+          throw new Error("Run '2. Send Money to Test Deposit' before loading credit.");
+        }
+        if (creditLoaded) {
+          throw new Error("Deposit " + lastTransactionId + " has already been loaded to the application.");
+        }
+
+        var previousBalance = applicationCreditBalance;
+        applicationCreditBalance = Math.round((applicationCreditBalance + pendingDepositAmount) * 100) / 100;
+        creditLoaded = true;
+
+        updateBalanceDisplay(true);
+        setStatePill("CREDITED", "loaded");
+        setProgress(100);
+        setBanner(
+          "Loaded " + formatCurrency(pendingDepositAmount) + " to application credit! New balance: " + formatCurrency(applicationCreditBalance),
+          "ok"
+        );
+        writeLog(
+          "CREDIT_LOADED",
+          "txn=" + lastTransactionId +
+          " | account=" + developerAccount +
+          " | prev=" + formatCurrency(previousBalance) +
+          " | added=" + formatCurrency(pendingDepositAmount) +
+          " | balance=" + formatCurrency(applicationCreditBalance) +
+          " | status=OK"
+        );
+      } catch (err) {
+        setStatePill("ERROR", "error");
+        setBanner("Load credit blocked: " + err.message, "err");
+        writeLog("ERROR_LOAD_CREDIT", "message=" + err.message + " | status=BLOCKED");
+      }
+    }
+
+    // =========================================================================
+    // BUTTON 4: RESET SIMULATOR
+    // =========================================================================
+    function resetSimulator() {
+      try {
+        var keepBalance = document.getElementById("keepBalanceToggle").checked;
+
+        activePaymentPath = defaultPaymentPath;
+        pathLinked = false;
+        depositSent = false;
+        creditLoaded = false;
+        pendingDepositAmount = 0;
+        lastTransactionId = "";
+
+        if (!keepBalance) {
+          applicationCreditBalance = 0;
+          updateBalanceDisplay(false);
+        }
+
+        document.getElementById("activePathText").textContent = defaultPaymentPath;
+        document.getElementById("previewEmpty").style.display = "block";
+        document.getElementById("previewMedia").classList.remove("active");
+        document.getElementById("qrImagePreview").style.display = "none";
+        document.getElementById("qrImagePreview").src = "";
+        document.getElementById("fallbackCanvas").style.display = "none";
+        document.getElementById("localFileInput").value = "";
+        document.getElementById("depositAmountInput").value = "100.00";
+
+        var banner = document.getElementById("statusBanner");
+        banner.className = "status-banner";
+        banner.textContent = "";
+
+        setStatePill("IDLE", "");
+        setProgress(0);
+
+        writeLog(
+          "SIMULATOR_RESET",
+          "keepBalance=" + String(keepBalance) +
+          " | balance=" + formatCurrency(applicationCreditBalance) +
+          " | status=IDLE"
+        );
+      } catch (err) {
+        writeLog("ERROR_RESET", "message=" + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
+```
