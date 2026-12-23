@@ -1,0 +1,954 @@
+```html
+<html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>csc.html — TestDepositTxnContract (External Developer Sandbox)</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS — MODERN DARK DEVELOPER DASHBOARD
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-card: #161f33;
+      --bg-card-hover: #1c2842;
+      --bg-terminal: #060a14;
+      --border: #26324d;
+      --border-strong: #37486e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-blue: #38bdf8;
+      --accent-blue-bg: rgba(56, 189, 248, 0.12);
+      --accent-green: #34d399;
+      --accent-green-bg: rgba(52, 211, 153, 0.12);
+      --accent-amber: #fbbf24;
+      --accent-amber-bg: rgba(251, 191, 36, 0.12);
+      --accent-indigo: #818cf8;
+      --accent-indigo-bg: rgba(129, 140, 248, 0.12);
+      --btn-deploy: #0284c7;
+      --btn-deploy-hover: #0369a1;
+      --btn-deposit: #059669;
+      --btn-deposit-hover: #047857;
+      --btn-mint: #4f46e5;
+      --btn-mint-hover: #4338ca;
+      --btn-reset: #1e293b;
+      --btn-reset-hover: #334155;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg-page) 45%, #070b14 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* =====================================================================
+       HEADER & SANDBOX BANNER
+       ===================================================================== */
+    .header-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sandbox-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
+    }
+
+    .status-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .status-chip.deployed {
+      background: var(--accent-green-bg);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--accent-green);
+    }
+
+    .title-block h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .title-block p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .mono-inline {
+      font-family: var(--font-mono);
+      color: var(--accent-blue);
+    }
+
+    /* =====================================================================
+       LIVE READOUT METRICS GRID
+       ===================================================================== */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .metric-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .metric-card.highlight-green {
+      border-color: rgba(52, 211, 153, 0.3);
+      background: linear-gradient(180deg, rgba(52, 211, 153, 0.06) 0%, var(--bg-surface) 100%);
+    }
+
+    .metric-card.highlight-blue {
+      border-color: rgba(56, 189, 248, 0.3);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, var(--bg-surface) 100%);
+    }
+
+    .metric-card.wide {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 600px) {
+      .metric-card.wide {
+        grid-column: span 1;
+      }
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .metric-value.lg {
+      font-size: 20px;
+    }
+
+    .metric-value.green { color: var(--accent-green); }
+    .metric-value.blue { color: var(--accent-blue); }
+    .metric-value.amber { color: var(--accent-amber); }
+    .metric-value.indigo { color: var(--accent-indigo); }
+
+    /* =====================================================================
+       ACTION PANEL
+       ===================================================================== */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .controls-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .text-input {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+      width: 100%;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-deploy { background: var(--btn-deploy); }
+    .btn-deploy:hover { background: var(--btn-deploy-hover); }
+
+    .btn-deposit { background: var(--btn-deposit); }
+    .btn-deposit:hover { background: var(--btn-deposit-hover); }
+
+    .btn-mint { background: var(--btn-mint); }
+    .btn-mint:hover { background: var(--btn-mint-hover); }
+
+    .btn-reset {
+      background: var(--btn-reset);
+      border-color: var(--border-strong);
+      color: var(--text-muted);
+    }
+    .btn-reset:hover {
+      background: var(--btn-reset-hover);
+      color: #ffffff;
+    }
+
+    .action-feedback {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-blue-bg);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: var(--accent-blue);
+    }
+
+    .action-feedback.ok {
+      background: var(--accent-green-bg);
+      border-color: rgba(52, 211, 153, 0.3);
+      color: var(--accent-green);
+    }
+
+    /* =====================================================================
+       PLAIN-TEXT EVENT CONSOLE (ZERO JSON)
+       ===================================================================== */
+    .terminal-box {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      max-height: 260px;
+      overflow-y: auto;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .btn-mini {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      color: #ffffff;
+      border-color: var(--accent-blue);
+    }
+
+    /* =====================================================================
+       COLLAPSIBLE SOLIDITY REFERENCE DRAWER
+       ===================================================================== */
+    details.code-drawer {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    details.code-drawer summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    details.code-drawer summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.code-drawer summary:hover {
+      background: var(--bg-card);
+    }
+
+    .drawer-body {
+      border-top: 1px solid var(--border);
+      padding: 14px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .solidity-code {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      max-height: 360px;
+      overflow: auto;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- HEADER -->
+    <header class="header-card">
+      <div class="top-badges">
+        <span class="sandbox-badge">
+          <span class="dot"></span>
+          EXTERNAL DEVELOPER SANDBOX ONLY
+        </span>
+        <span id="statusChip" class="status-chip">&#9679; UNDEPLOYED</span>
+      </div>
+      <div class="title-block">
+        <h1>TestDepositTxnContract &mdash; Local Testnet Simulator</h1>
+        <p>
+          Single-file external developer UI (<span class="mono-inline">csc.html</span>) &bull;
+          License: <span class="mono-inline">Apache-2.0</span> &bull;
+          Zero external dependencies &bull;
+          Plain-text events (Zero-JSON)
+        </p>
+      </div>
+    </header>
+
+    <!-- LIVE READOUT CARDS -->
+    <section class="metrics-grid" aria-label="Contract Readout Metrics">
+      <div class="metric-card">
+        <span class="metric-label">Contract Status</span>
+        <span id="cardStatus" class="metric-value amber">UNDEPLOYED</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Contract Label</span>
+        <span id="cardLabel" class="metric-value">test_deposit_txn_contract</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Version</span>
+        <span id="cardVersion" class="metric-value blue">1.1</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">License</span>
+        <span id="cardLicense" class="metric-value">Apache-2.0</span>
+      </div>
+
+      <div class="metric-card wide">
+        <span class="metric-label">Contract Address</span>
+        <span id="cardContractAddress" class="metric-value blue">0x0000000000000000000000000000000000000000</span>
+      </div>
+      <div class="metric-card wide">
+        <span class="metric-label">Developer Address</span>
+        <span id="cardDevAddress" class="metric-value">0x71C9A4E2F0B81D3C5A6E90F2B4D18C7E5A9B3F12</span>
+      </div>
+
+      <div class="metric-card highlight-blue">
+        <span class="metric-label">Test Deposit Balance (ETH)</span>
+        <span id="cardEthBalance" class="metric-value lg blue">0.0000 ETH</span>
+      </div>
+      <div class="metric-card highlight-green">
+        <span class="metric-label">BAC Coin Balance (BAC)</span>
+        <span id="cardBacBalance" class="metric-value lg green">0.0000 BAC</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Total Supply (BAC)</span>
+        <span id="cardTotalSupply" class="metric-value lg indigo">0.0000 BAC</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Txn Counter</span>
+        <span id="cardTxnCounter" class="metric-value lg">0</span>
+      </div>
+    </section>
+
+    <!-- ONE-CLICK CONTROLS -->
+    <section class="panel" aria-label="Contract Controls">
+      <div class="panel-header">
+        <span class="panel-title">&#9881; External Developer Actions</span>
+        <span class="mono-inline" style="font-size: 11px;">token=BAC &bull; initial_mint=5.0000 ETH</span>
+      </div>
+
+      <div class="controls-row">
+        <div class="input-group">
+          <label class="input-label" for="ethAmountInput">Test Deposit Amount (ETH)</label>
+          <input
+            id="ethAmountInput"
+            class="text-input"
+            type="number"
+            min="0.0001"
+            step="0.5"
+            value="5"
+          />
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="noteInput">Deposit Note (string)</label>
+          <input
+            id="noteInput"
+            class="text-input"
+            type="text"
+            value="h"
+            placeholder="Enter deposit note"
+          />
+        </div>
+      </div>
+
+      <div class="btn-grid">
+        <button type="button" class="btn btn-deploy" onclick="deployContractTestMode()">
+          1. Deploy Contract (Test Mode)
+        </button>
+        <button type="button" class="btn btn-deposit" onclick="sendTestDeposit()">
+          2. Send Test Deposit (5 ETH)
+        </button>
+        <button type="button" class="btn btn-mint" onclick="mintExtraFiveEthBac()">
+          3. Mint Extra 5 ETH BAC (Owner)
+        </button>
+        <button type="button" class="btn btn-reset" onclick="resetSandbox()">
+          4. Reset Sandbox
+        </button>
+      </div>
+
+      <div id="actionFeedback" class="action-feedback">
+        &#8505; Ready &mdash; click "1. Deploy Contract (Test Mode)" to spin up TestDepositTxnContract locally.
+      </div>
+    </section>
+
+    <!-- PLAIN-TEXT EVENT CONSOLE (ZERO JSON) -->
+    <section class="panel" aria-label="Plain-Text Event Console">
+      <div class="panel-header">
+        <span class="panel-title">&#9656; Plain-Text Event Console (Zero-JSON)</span>
+        <button type="button" class="btn-mini" onclick="clearConsole()">Clear Log</button>
+      </div>
+      <pre id="eventConsole" class="terminal-box">&#9679; Console initialized | contract=test_deposit_txn_contract | version=1.1 | license=Apache-2.0 | mode=EXTERNAL_DEVELOPER_SANDBOX</pre>
+    </section>
+
+    <!-- EMBEDDED SOLIDITY REFERENCE DRAWER -->
+    <details class="code-drawer">
+      <summary>
+        <span>&#128196; Solidity Reference &mdash; TestDepositTxnContract (Apache-2.0)</span>
+        <span class="mono-inline" style="font-size: 11px;">Click to expand &#9662;</span>
+      </summary>
+      <div class="drawer-body">
+        <div class="drawer-toolbar">
+          <span>Full source code embedded for copy/inspection inside <strong class="mono-inline">csc.html</strong>.</span>
+          <button type="button" class="btn-mini" id="copySolidityBtn" onclick="copySoliditySource()">Copy Solidity Code</button>
+        </div>
+        <pre id="soliditySource" class="solidity-code">// SPDX-License-Identifier: Apache-2.0
+// Version: 1.1
+// Label: test_deposit_txn_contract
+// Token: BAC Coin (Test Mint: 5 ETH equivalent)
+// License Notice:
+//   Licensed under the Apache License, Version 2.0 (the "License");
+//   you may not use this file except in compliance with the License.
+//   You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+
+pragma solidity ^0.8.20;
+
+contract TestDepositTxnContract {
+    string public constant CONTRACT_VERSION = "1.1";
+    string public constant CONTRACT_LABEL = "test_deposit_txn_contract";
+    string public constant TOKEN_NAME = "BAC Coin";
+    string public constant TOKEN_SYMBOL = "BAC";
+    uint8 public constant DECIMALS = 18;
+
+    // 5 ETH equivalent in wei (5 * 10^18)
+    uint256 public constant INITIAL_TEST_MINT = 5 ether;
+
+    address public owner;
+    uint256 public totalSupply;
+    uint256 public totalDepositsWei;
+    uint256 public txnCounter;
+
+    mapping(address => uint256) public bacBalance;
+    mapping(address => uint256) public testDepositWei;
+
+    struct DepositTxn {
+        uint256 txnId;
+        address sender;
+        uint256 amountWei;
+        uint256 mintedBac;
+        uint256 timestamp;
+        string note;
+        string status;
+    }
+
+    mapping(uint256 => DepositTxn) public transactions;
+
+    event TestDepositRecorded(
+        uint256 indexed txnId,
+        address indexed sender,
+        uint256 amountWei,
+        uint256 mintedBac,
+        string note,
+        string status
+    );
+
+    event BacMinted(
+        address indexed recipient,
+        uint256 amount,
+        string label
+    );
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Caller is not the contract owner");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+        _mintBac(msg.sender, INITIAL_TEST_MINT, "initial_5_eth_test_mint");
+    }
+
+    function testDepositAndMint(string calldata note) external payable returns (uint256) {
+        require(msg.value > 0, "Send test ETH value greater than 0");
+
+        txnCounter += 1;
+        uint256 id = txnCounter;
+        uint256 mintAmount = msg.value;
+
+        testDepositWei[msg.sender] += msg.value;
+        totalDepositsWei += msg.value;
+
+        _mintBac(msg.sender, mintAmount, note);
+
+        transactions[id] = DepositTxn(
+            id,
+            msg.sender,
+            msg.value,
+            mintAmount,
+            block.timestamp,
+            note,
+            "TEST_DEPOSIT_SUCCESS"
+        );
+
+        emit TestDepositRecorded(
+            id,
+            msg.sender,
+            msg.value,
+            mintAmount,
+            note,
+            "TEST_DEPOSIT_SUCCESS"
+        );
+
+        return id;
+    }
+
+    function mintFiveEthTestBac(address recipient, string calldata note) external onlyOwner {
+        _mintBac(recipient, INITIAL_TEST_MINT, note);
+    }
+
+    function getStatus() external view returns (
+        string memory label,
+        string memory version,
+        uint256 contractEthBalance,
+        uint256 bacTotalSupply,
+        uint256 totalTxns
+    ) {
+        return (
+            CONTRACT_LABEL,
+            CONTRACT_VERSION,
+            address(this).balance,
+            totalSupply,
+            txnCounter
+        );
+    }
+
+    function _mintBac(address recipient, uint256 amount, string memory label) internal {
+        require(recipient != address(0), "Invalid recipient address");
+        totalSupply += amount;
+        bacBalance[recipient] += amount;
+        emit BacMinted(recipient, amount, label);
+    }
+
+    receive() external payable {
+        testDepositWei[msg.sender] += msg.value;
+        totalDepositsWei += msg.value;
+        _mintBac(msg.sender, msg.value, "direct_receive_test_deposit");
+    }
+}</pre>
+      </div>
+    </details>
+  </main>
+
+  <script>
+    // =========================================================================
+    // PLAIN-TEXT SANDBOX STATE (ZERO JSON)
+    // =========================================================================
+    var CONTRACT_LABEL = "test_deposit_txn_contract";
+    var CONTRACT_VERSION = "1.1";
+    var CONTRACT_LICENSE = "Apache-2.0";
+    var ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+    var DEVELOPER_ADDRESS = "0x71C9A4E2F0B81D3C5A6E90F2B4D18C7E5A9B3F12";
+    var INITIAL_TEST_MINT_ETH = 5;
+
+    var isDeployed = false;
+    var contractStatus = "UNDEPLOYED";
+    var contractAddress = ZERO_ADDRESS;
+    var totalDepositsEth = 0;
+    var bacBalance = 0;
+    var totalSupply = 0;
+    var txnCounter = 0;
+    var deployCount = 0;
+
+    // =========================================================================
+    // FORMATTING & UI UPDATE HELPERS
+    // =========================================================================
+    function getTimestamp() {
+      var d = new Date();
+      var hh = String(d.getHours()).padStart(2, "0");
+      var mm = String(d.getMinutes()).padStart(2, "0");
+      var ss = String(d.getSeconds()).padStart(2, "0");
+      return hh + ":" + mm + ":" + ss;
+    }
+
+    function formatUnits(value) {
+      return Number(value).toFixed(4);
+    }
+
+    function generateMockAddress(seedNumber) {
+      var hexChars = "0123456789ABCDEF";
+      var addr = "0xB4C1";
+      var seed = (seedNumber * 7919) + 104729;
+      for (var i = 0; i < 36; i++) {
+        seed = (seed * 1103515245 + 12345) % 2147483647;
+        addr += hexChars.charAt(seed % 16);
+      }
+      return addr;
+    }
+
+    function generateTxnCode(counter) {
+      var padded = String(counter).padStart(4, "0");
+      var tail = Math.floor(Math.random() * 9000 + 1000);
+      return "TXN-" + padded + "-" + tail;
+    }
+
+    function appendLog(tag, details) {
+      var consoleEl = document.getElementById("eventConsole");
+      var line = "[" + getTimestamp() + "] " + tag + " \u2502 " + details;
+      consoleEl.textContent = line + "\n" + consoleEl.textContent;
+    }
+
+    function setFeedback(text, isOk) {
+      var el = document.getElementById("actionFeedback");
+      el.textContent = text;
+      el.className = isOk ? "action-feedback ok" : "action-feedback";
+    }
+
+    function renderReadouts() {
+      var chip = document.getElementById("statusChip");
+      var statusEl = document.getElementById("cardStatus");
+
+      statusEl.textContent = contractStatus;
+      if (isDeployed) {
+        chip.textContent = "\u25CF DEPLOYED";
+        chip.className = "status-chip deployed";
+        statusEl.className = "metric-value green";
+      } else {
+        chip.textContent = "\u25CF UNDEPLOYED";
+        chip.className = "status-chip";
+        statusEl.className = "metric-value amber";
+      }
+
+      document.getElementById("cardLabel").textContent = CONTRACT_LABEL;
+      document.getElementById("cardVersion").textContent = CONTRACT_VERSION;
+      document.getElementById("cardLicense").textContent = CONTRACT_LICENSE;
+      document.getElementById("cardContractAddress").textContent = contractAddress;
+      document.getElementById("cardDevAddress").textContent = DEVELOPER_ADDRESS;
+      document.getElementById("cardEthBalance").textContent = formatUnits(totalDepositsEth) + " ETH";
+      document.getElementById("cardBacBalance").textContent = formatUnits(bacBalance) + " BAC";
+      document.getElementById("cardTotalSupply").textContent = formatUnits(totalSupply) + " BAC";
+      document.getElementById("cardTxnCounter").textContent = String(txnCounter);
+    }
+
+    // =========================================================================
+    // 1. DEPLOY CONTRACT (TEST MODE)
+    // =========================================================================
+    function deployContractTestMode() {
+      deployCount += 1;
+      isDeployed = true;
+      contractStatus = "DEPLOYED";
+      contractAddress = generateMockAddress(deployCount);
+      totalDepositsEth = 0;
+      bacBalance = INITIAL_TEST_MINT_ETH;
+      totalSupply = INITIAL_TEST_MINT_ETH;
+      txnCounter = 0;
+
+      renderReadouts();
+      setFeedback("\u2713 Deployed TestDepositTxnContract at " + contractAddress + " \u2014 Minted 5.0000 BAC to developer.", true);
+      appendLog(
+        "CONTRACT_DEPLOYED",
+        "label=" + CONTRACT_LABEL +
+        " \u2022 version=" + CONTRACT_VERSION +
+        " \u2022 address=" + contractAddress +
+        " \u2022 owner=" + DEVELOPER_ADDRESS +
+        " \u2022 initial_mint=" + formatUnits(INITIAL_TEST_MINT_ETH) + " BAC" +
+        " \u2022 status=DEPLOYED"
+      );
+    }
+
+    // =========================================================================
+    // 2. SEND TEST DEPOSIT (5 ETH DEFAULT OR USER-EDITABLE AMOUNT)
+    // =========================================================================
+    function sendTestDeposit() {
+      if (!isDeployed) {
+        deployContractTestMode();
+      }
+
+      var rawValue = parseFloat(document.getElementById("ethAmountInput").value);
+      var depositEth = rawValue > 0 ? rawValue : INITIAL_TEST_MINT_ETH;
+      var noteValue = document.getElementById("noteInput").value.trim();
+      var finalNote = noteValue.length > 0 ? noteValue : "h";
+
+      txnCounter += 1;
+      var txnId = generateTxnCode(txnCounter);
+      totalDepositsEth += depositEth;
+      bacBalance += depositEth;
+      totalSupply += depositEth;
+
+      renderReadouts();
+      setFeedback(
+        "\u2713 Test deposit recorded (" + txnId + ") \u2014 +" + formatUnits(depositEth) + " ETH \u2192 +" + formatUnits(depositEth) + " BAC.",
+        true
+      );
+      appendLog(
+        "TEST_DEPOSIT_RECORDED",
+        "txn=" + txnId +
+        " \u2022 sender=" + DEVELOPER_ADDRESS +
+        " \u2022 amount=" + formatUnits(depositEth) + " ETH" +
+        " \u2022 minted=" + formatUnits(depositEth) + " BAC" +
+        " \u2022 note=" + finalNote +
+        " \u2022 status=TEST_DEPOSIT_SUCCESS"
+      );
+    }
+
+    // =========================================================================
+    // 3. MINT EXTRA 5 ETH BAC (OWNER)
+    // =========================================================================
+    function mintExtraFiveEthBac() {
+      if (!isDeployed) {
+        deployContractTestMode();
+      }
+
+      var mintAmount = INITIAL_TEST_MINT_ETH;
+      bacBalance += mintAmount;
+      totalSupply += mintAmount;
+
+      renderReadouts();
+      setFeedback(
+        "\u2713 Owner mint complete \u2014 +" + formatUnits(mintAmount) + " BAC added (total supply: " + formatUnits(totalSupply) + " BAC).",
+        true
+      );
+      appendLog(
+        "BAC_MINTED_OWNER",
+        "recipient=" + DEVELOPER_ADDRESS +
+        " \u2022 amount=" + formatUnits(mintAmount) + " BAC" +
+        " \u2022 supply=" + formatUnits(totalSupply) + " BAC" +
+        " \u2022 label=owner_extra_5_eth_mint"
+      );
+    }
+
+    // =========================================================================
+    // 4. RESET SANDBOX
+    // =========================================================================
+    function resetSandbox() {
+      isDeployed = false;
+      contractStatus = "UNDEPLOYED";
+      contractAddress = ZERO_ADDRESS;
+      totalDepositsEth = 0;
+      bacBalance = 0;
+      totalSupply = 0;
+      txnCounter = 0;
+
+      document.getElementById("ethAmountInput").value = "5";
+      document.getElementById("noteInput").value = "h";
+
+      renderReadouts();
+      setFeedback("\u21BA Sandbox reset cleanly to UNDEPLOYED state.", false);
+      appendLog("SANDBOX_RESET", "status=UNDEPLOYED \u2022 eth=0.0000 \u2022 bac=0.0000 \u2022 txns=0");
+    }
+
+    // =========================================================================
+    // CONSOLE & SOLIDITY COPY HELPERS
+    // =========================================================================
+    function clearConsole() {
+      document.getElementById("eventConsole").textContent =
+        "[" + getTimestamp() + "] CONSOLE_CLEARED \u2502 status=" + contractStatus;
+    }
+
+    function copySoliditySource() {
+      var codeText = document.getElementById("soliditySource").textContent;
+      var tempArea = document.createElement("textarea");
+      tempArea.value = codeText;
+      tempArea.style.position = "fixed";
+      tempArea.style.opacity = "0";
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempArea);
+
+      var btn = document.getElementById("copySolidityBtn");
+      btn.textContent = "\u2713 Copied!";
+      setTimeout(function () {
+        btn.textContent = "Copy Solidity Code";
+      }, 1500);
+    }
+
+    // Initial render
+    renderReadouts();
+  </script>
+</body>
+</html>
+```
